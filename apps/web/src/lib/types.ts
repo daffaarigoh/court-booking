@@ -2,7 +2,7 @@ export type Sport = "futsal" | "badminton" | "padel";
 export type User = { id: string; name: string; email: string; role: "renter" | "owner" };
 
 export type VenueSummary = {
-  slug: string; name: string; city: string; description: string; sports: Sport[]; courtCount: number; priceFrom: number;
+  slug: string; name: string; city: string; description: string; sports: Sport[]; mainSport: Sport; courtCount: number; priceFrom: number;
 };
 export type Venue = {
   id: string; slug: string; name: string; city: string; address: string; description: string; timezone: string;

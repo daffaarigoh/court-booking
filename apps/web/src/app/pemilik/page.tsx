@@ -39,12 +39,12 @@ function Schedule() {
           <h1 className="font-display text-4xl font-bold">{dayLabel(date)}</h1>
           <p className="text-muted">Semua jam dalam {zoneName(venue.timezone)}. Jadwal diperbarui sendiri.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="button-quiet" onClick={() => setDate(addDays(date, -1))}>Kemarin</button>
+        <div className="flex gap-2">
+          <button type="button" className="button-quiet" aria-label="Hari sebelumnya" onClick={() => setDate(addDays(date, -1))}>←</button>
           <label><span className="sr-only">Tanggal</span>
             <input type="date" className="field" value={date} onChange={event => { if (event.target.value) setDate(event.target.value); }} />
           </label>
-          <button type="button" className="button-quiet" onClick={() => setDate(addDays(date, 1))}>Besok</button>
+          <button type="button" className="button-quiet" aria-label="Hari berikutnya" onClick={() => setDate(addDays(date, 1))}>→</button>
         </div>
       </div>
 

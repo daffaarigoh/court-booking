@@ -17,7 +17,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       <section className="on-dark relative isolate overflow-hidden bg-court text-white">
-        <CourtArt sport="futsal" className="absolute inset-0 -z-10 h-full w-full opacity-60" />
+        <CourtArt sport="futsal" className="absolute inset-0 -z-20 h-full w-full" />
+        <div className="absolute inset-0 -z-10 bg-court/85 md:bg-transparent md:bg-linear-to-r md:from-court md:from-45% md:to-transparent md:to-75%" />
         <div className="wrap py-14 sm:py-20">
           <h1 className="max-w-2xl font-display text-5xl leading-[0.95] font-bold sm:text-7xl">Lihat jam kosong, langsung main.</h1>
           <p className="mt-4 max-w-md text-lg">Pilih lapangan dan jamnya. Tempatmu ditahan 10 menit selama kamu membayar.</p>
@@ -53,7 +54,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {venues.map(venue => (
               <li key={venue.slug} className="group relative overflow-hidden rounded-xl border border-line bg-white focus-within:border-court hover:border-court">
-                <CourtArt sport={sport ?? venue.sports.at(-1)!} className="h-40 w-full" />
+                <CourtArt sport={sport ?? venue.mainSport} className="h-40 w-full" />
                 <div className="p-5">
                   <h3 className="font-display text-2xl font-bold">
                     <Link href={`/tempat/${venue.slug}`} className="after:absolute after:inset-0">{venue.name}</Link>

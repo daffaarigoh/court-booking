@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
+import { HoldQueue } from "../src/bookings/hold-queue.js";
 import { isOverlap } from "../src/db/client.js";
 import { reservations } from "../src/db/schema.js";
 import { slotTimes } from "../src/common/time.js";
@@ -51,6 +52,14 @@ describe("holds", () => {
     expect(slots[court.id]!.find(slot => slot.hour === 10)!.state).toBe("free");
     await t.book(second, court.id).expect(201);
     expect((await t.stored(id)).status).toBe("expired");
+  });
+
+  it("is ended by the background job", async () => {
+    const [court, who] = [await t.court(), await t.person()];
+    const { id } = (await t.book(who, court.id).expect(201)).body as { id: string };
+    await t.lapse(id);
+    t.app.get(HoldQueue).scheduleExpiry(id, new Date());
+    await vi.waitFor(async () => expect((await t.stored(id)).status).toBe("expired"), { timeout: 15_000, interval: 200 });
   });
 
   it("allows at most three unpaid bookings, also for parallel requests", async () => {

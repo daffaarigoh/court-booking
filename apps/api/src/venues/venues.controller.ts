@@ -36,6 +36,7 @@ export class VenuesController {
     return this.db.select({
       slug: venues.slug, name: venues.name, city: venues.city, description: venues.description,
       sports: sql<Sport[]>`array_agg(distinct ${courts.sport}::text)`,
+      mainSport: sql<Sport>`mode() within group (order by ${courts.sport})`,
       courtCount: sql<number>`count(*)::int`,
       priceFrom: sql<number>`min(${courts.basePrice})`,
     }).from(venues).innerJoin(courts, eq(courts.venueId, venues.id))

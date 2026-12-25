@@ -58,7 +58,7 @@ export class BookingsService {
       throw error;
     });
 
-    await this.holds.scheduleExpiry(booking.id, booking.holdExpiresAt!);
+    this.holds.scheduleExpiry(booking.id, booking.holdExpiresAt!);
     return this.findOne(userId, booking.id);
   }
 

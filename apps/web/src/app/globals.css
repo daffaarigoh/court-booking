@@ -20,6 +20,8 @@
   h1, h2, h3 { text-wrap: balance; }
   button, [role="button"], select, summary { cursor: pointer; }
   :disabled { cursor: not-allowed; }
+  /* Browsers give fieldsets a minimum width as wide as their content. */
+  fieldset { min-width: 0; }
   :focus-visible { outline: 3px solid var(--color-court); outline-offset: 2px; }
   header :focus-visible, .on-dark :focus-visible { outline-color: var(--color-ball); }
 }

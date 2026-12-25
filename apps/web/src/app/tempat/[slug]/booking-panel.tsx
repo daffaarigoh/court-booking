@@ -71,7 +71,7 @@ export function BookingPanel({ venue }: { venue: Venue }) {
         <legend className="sr-only">Tanggal</legend>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-1">
           {days.map(day => (
-            <label key={day} className="flex min-w-16 shrink-0 flex-col items-center rounded-lg border border-line bg-white px-3 py-2 has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-court">
+            <label key={day} className="relative flex min-w-16 shrink-0 flex-col items-center rounded-lg border border-line bg-white px-3 py-2 has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-court">
               <input type="radio" name="tanggal" className="sr-only" checked={day === date}
                 onChange={() => { setDate(day); setPicked(null); setProblem(""); }} />
               <span className="text-sm">{day === venue.today ? "Hari ini" : dayLabel(day, { weekday: "short" })}</span>

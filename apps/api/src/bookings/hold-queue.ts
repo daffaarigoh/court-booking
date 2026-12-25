@@ -14,17 +14,16 @@ export class HoldQueue {
   private readonly logger = new Logger(HoldQueue.name);
   constructor(@InjectQueue(HOLDS) private readonly queue: Queue<HoldJob>) {}
 
-  async scheduleExpiry(reservationId: string, expiresAt: Date) {
-    try {
-      await this.queue.add("expire", { reservationId }, {
-        delay: Math.max(0, expiresAt.getTime() - Date.now()) + 500,
-        attempts: 5, backoff: { type: "exponential", delay: 1000 },
-        removeOnComplete: true, removeOnFail: 100,
-      });
-    } catch (error) {
+  /** Not awaited: a booking never waits for Redis, or fails because Redis is down. */
+  scheduleExpiry(reservationId: string, expiresAt: Date) {
+    this.queue.add("expire", { reservationId }, {
+      delay: Math.max(0, expiresAt.getTime() - Date.now()) + 500,
+      attempts: 5, backoff: { type: "exponential", delay: 1000 },
+      removeOnComplete: true, removeOnFail: 100,
+    }).catch((error: unknown) => {
       // The booking stays valid: lapsed holds are also ignored whenever the schedule is read or booked.
       this.logger.error(`Could not schedule the end of hold ${reservationId}`, error);
-    }
+    });
   }
 }
 
