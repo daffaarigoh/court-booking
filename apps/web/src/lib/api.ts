@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
@@ -33,13 +33,17 @@ type State<T> = { path: string | null; data?: T; error?: ApiError };
 /** Loads a path, and loads it again on demand or every few seconds while the page is visible. */
 export function useApi<T>(path: string | null, refreshMs?: number) {
   const [state, setState] = useState<State<T>>({ path });
+  // A slow answer for an earlier path must not replace the current one.
+  const wanted = useRef(path);
+  useEffect(() => { wanted.current = path; }, [path]);
 
   const load = useCallback(async () => {
     if (!path) return;
     try {
       const data = await api<T>(path);
-      setState({ path, data });
+      if (wanted.current === path) setState({ path, data });
     } catch (error) {
+      if (wanted.current !== path) return;
       setState(previous => ({
         path, error: error as ApiError,
         // A failed refresh keeps what is already on screen.

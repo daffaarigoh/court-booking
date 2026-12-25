@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Motion>
           <UserProvider>
             <Header />
-            <main id="isi" className="flex-1">{children}</main>
+            <main id="isi" className="flex-1 overflow-x-clip">{children}</main>
           </UserProvider>
         </Motion>
         <footer className="mt-16 border-t border-line py-6 text-sm text-muted">

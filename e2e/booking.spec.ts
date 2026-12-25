@@ -5,6 +5,7 @@ const password = process.env.SAMPLE_PASSWORD ?? "";
 
 async function signIn(page: Page, email: string) {
   await page.goto("/masuk");
+  await expectNoSidewaysScroll(page);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi").fill(password);
   await page.getByRole("button", { name: "Masuk" }).click();
@@ -131,6 +132,27 @@ test("booking works with the keyboard only", async ({ page }) => {
   await page.getByRole("button", { name: "Pesan jam ini" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/masuk\?lanjut=/);
+});
+
+test("a slow answer for an old date does not replace the new schedule", async ({ page }) => {
+  let first = true;
+  await page.route("**/availability?date=*", async route => {
+    if (first) {
+      first = false;
+      await new Promise(done => setTimeout(done, 3000));
+    }
+    await route.continue();
+  });
+  await page.goto("/tempat/padel-pantai");
+  const late = page.waitForResponse(/availability/);
+  const day = page.getByRole("radio").nth(12);
+  await expect(async () => {
+    await day.evaluate((input: HTMLInputElement) => input.click());
+    await expect(page.getByRole("button", { name: /^Padel Barat, .*Rp/ }).first()).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await late;
+  await page.waitForTimeout(3500);
+  await expect(page.getByRole("button", { name: /^Padel Barat, .*Rp/ }).first()).toBeVisible({ timeout: 500 });
 });
 
 test("a signed-out visitor and a renter cannot open owner pages", async ({ page }) => {
