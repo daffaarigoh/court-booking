@@ -8,5 +8,6 @@ import { HoldProcessor, HoldQueue, HOLDS } from "./hold-queue.js";
   imports: [BullModule.registerQueue({ name: HOLDS })],
   controllers: [BookingsController],
   providers: [BookingsService, HoldQueue, HoldProcessor],
+  exports: [HoldQueue],
 })
 export class BookingsModule {}

@@ -1,10 +1,16 @@
-/** Fills an empty database with fictional venues and 30 days of bookings. */
+/** Fills an empty database with fictional venues and 30 days of bookings, for development and tests only. */
 import { hashPassword } from "../auth/passwords.js";
 import { priceOfHour } from "../bookings/rules.js";
 import { addDays, slotTimes, todayIn, weekdayOf } from "../common/time.js";
 import { config } from "../config.js";
 import { connect } from "./client.js";
 import { courts, openingHours, payments, priceRules, reservations, users, venues } from "./schema.js";
+
+const password = process.env.SAMPLE_PASSWORD;
+if (!password || password.length < 8) {
+  console.error("Set SAMPLE_PASSWORD (at least 8 characters). Every sample account will use it.");
+  process.exit(1);
+}
 
 const { db, pool } = connect(config.databaseUrl);
 
@@ -22,19 +28,19 @@ const WEEKEND = [6, 7];
 const places = [
   {
     owner: 0, slug: "arena-senja", name: "Arena Senja", city: "Jakarta Selatan", timezone: "Asia/Jakarta",
-    address: "Jl. Contoh Senja No. 12, Jakarta Selatan", open: 7, close: 23,
+    address: "Jl. Senja Raya No. 12, Jakarta Selatan", open: 7, close: 23,
     description: "Dua lapangan futsal vinyl dan badminton beratap, cocok untuk main sepulang kerja.",
     courts: [["Futsal A", "futsal", 180000], ["Futsal B", "futsal", 160000], ["Badminton 1", "badminton", 70000]],
   },
   {
     owner: 0, slug: "padel-pantai", name: "Padel Pantai", city: "Denpasar", timezone: "Asia/Makassar",
-    address: "Jl. Contoh Ombak No. 8, Denpasar", open: 6, close: 22,
+    address: "Jl. Ombak Timur No. 8, Denpasar", open: 6, close: 22,
     description: "Lapangan padel berdinding kaca dengan angin laut dan lampu malam.",
     courts: [["Padel Barat", "padel", 250000], ["Padel Timur", "padel", 250000]],
   },
   {
     owner: 1, slug: "gor-cendrawasih", name: "GOR Cendrawasih", city: "Jayapura", timezone: "Asia/Jayapura",
-    address: "Jl. Contoh Bukit No. 3, Jayapura", open: 8, close: 22,
+    address: "Jl. Bukit Cendrawasih No. 3, Jayapura", open: 8, close: 22,
     description: "Gedung olahraga keluarga dengan lantai kayu dan ruang tunggu yang luas.",
     courts: [["Badminton 1", "badminton", 60000], ["Badminton 2", "badminton", 60000], ["Futsal Utama", "futsal", 150000]],
   },
@@ -44,18 +50,20 @@ if ((await db.select({ id: users.id }).from(users).limit(1)).length) {
   console.log("The database already has data, so nothing was added.");
 } else {
   await db.transaction(async tx => {
-    const passwordHash = await hashPassword("demo1234");
+    const passwordHash = await hashPassword(password);
     const people = await tx.insert(users).values([
-      { name: "Bagas Pratama", email: "pemilik@demo.test", role: "owner" as const, passwordHash },
-      { name: "Maria Wanggai", email: "pemilik2@demo.test", role: "owner" as const, passwordHash },
-      { name: "Raka Wijaya", email: "penyewa@demo.test", passwordHash },
+      { name: "Bagas Pratama", email: "pemilik@example.com", role: "owner" as const, passwordHash },
+      { name: "Maria Wanggai", email: "pemilik2@example.com", role: "owner" as const, passwordHash },
+      { name: "Raka Wijaya", email: "penyewa@example.com", passwordHash },
       ...["Sinta Lestari", "Yoga Saputra", "Nadia Putri", "Dimas Hartono", "Ayu Kirana", "Fajar Nugroho"]
-        .map((name, i) => ({ name, email: `teman${i + 1}@demo.test`, passwordHash })),
+        .map((name, i) => ({ name, email: `teman${i + 1}@example.com`, passwordHash })),
     ]).returning({ id: users.id });
     const renters = people.slice(2);
 
     for (const { owner, open, close, courts: courtList, ...details } of places) {
-      const [venue] = await tx.insert(venues).values({ ...details, ownerId: people[owner]!.id }).returning();
+      const [venue] = await tx.insert(venues).values({
+        ...details, ownerId: people[owner]!.id, bankName: "Bank Contoh", bankAccount: "0000000000", bankHolder: details.name,
+      }).returning();
       await tx.insert(openingHours).values([...WEEKDAYS, ...WEEKEND].map(weekday => ({
         venueId: venue!.id, weekday, openHour: open, closeHour: close,
       })));
@@ -83,12 +91,12 @@ if ((await db.select({ id: users.id }).from(users).limit(1)).length) {
               const createdAt = new Date(Math.min(times.startsAt.getTime() - 86_400_000, Date.now() - 3_600_000));
               const [booking] = await tx.insert(reservations).values({
                 ...times, priceLines, totalPrice, createdAt, courtId: court!.id,
-                // The demo renter only gets a few, so their list stays easy to read.
+                // The first renter only gets a few, so their list stays easy to read.
                 userId: random() < 0.03 ? renters[0]!.id : pick(renters.slice(1)).id,
                 kind: "booking", status: "confirmed",
               }).returning({ id: reservations.id });
               await tx.insert(payments).values({
-                reservationId: booking!.id, provider: "simulated", reference: `CB-DEMO-${booking!.id.slice(0, 13).toUpperCase()}`,
+                reservationId: booking!.id, provider: "transfer", reference: `CB-${booking!.id.replaceAll("-", "").slice(0, 18).toUpperCase()}`,
                 amount: totalPrice, status: "paid", paidAt: createdAt, createdAt,
               });
             }
@@ -98,6 +106,6 @@ if ((await db.select({ id: users.id }).from(users).limit(1)).length) {
       }
     }
   });
-  console.log("Demo data added. Sign in with penyewa@demo.test or pemilik@demo.test, password demo1234.");
+  console.log("Sample data added. Sign in with penyewa@example.com or pemilik@example.com and your SAMPLE_PASSWORD.");
 }
 await pool.end();

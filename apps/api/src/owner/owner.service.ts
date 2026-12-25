@@ -1,14 +1,17 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import { and, asc, eq, gt, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, count, eq, getTableColumns, gt, inArray, lt, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
 import { addRefund, currentStatus, lockCourt, lockReservation, occupiesCourt, paidPayment, releaseLapsedHolds } from "../bookings/reservations.js";
+import { MAX_VENUES } from "../config.js";
 import { addDays, dateIn, daysBetween, slotTimes, weekdayOf } from "../common/time.js";
 import { isOverlap, type Db } from "../db/client.js";
 import { InjectDb } from "../db/db.module.js";
 import { courts, openingHours, payments, priceRules, refunds, reservations, users, venues } from "../db/schema.js";
 import { daySlots } from "../venues/availability.js";
-import type { ClosureBody, EditCourtBody, NewCourtBody, OpeningHoursBody, PriceRulesBody } from "./owner.dto.js";
+import type { ClosureBody, EditCourtBody, NewCourtBody, NewVenueBody, OpeningHoursBody, PriceRulesBody, VenueBody } from "./owner.dto.js";
 
 const HOUR = 3_600_000;
+const slugOf = (name: string) => name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "tempat";
 const hoursOrder = (item: { startHour?: number; endHour?: number; openHour?: number; closeHour?: number }) =>
   (item.startHour ?? item.openHour)! < (item.endHour ?? item.closeHour)!;
 
@@ -32,8 +35,8 @@ export class OwnerService {
   }
 
   async venues(ownerId: string) {
-    const list = await this.db.select({ id: venues.id, name: venues.name, slug: venues.slug, city: venues.city, timezone: venues.timezone })
-      .from(venues).where(eq(venues.ownerId, ownerId)).orderBy(asc(venues.name));
+    const { ownerId: _owner, ...columns } = getTableColumns(venues);
+    const list = await this.db.select(columns).from(venues).where(eq(venues.ownerId, ownerId)).orderBy(asc(venues.name));
     const ids = list.map(venue => venue.id);
     if (!ids.length) return [];
     const [courtList, hours] = await Promise.all([
@@ -50,6 +53,28 @@ export class OwnerService {
       courts: courtList.filter(court => court.venueId === venue.id)
         .map(court => ({ ...court, rules: rules.filter(rule => rule.courtId === court.id) })),
     }));
+  }
+
+  async addVenue(ownerId: string, { openHour, closeHour, courtName, sport, basePrice, ...details }: NewVenueBody) {
+    if (openHour >= closeHour) throw new BadRequestException("Jam tutup harus setelah jam buka.");
+    return this.db.transaction(async tx => {
+      // Locking the user keeps the limit correct for parallel requests.
+      await tx.update(users).set({ role: "owner" }).where(eq(users.id, ownerId));
+      const [owned] = await tx.select({ total: count() }).from(venues).where(eq(venues.ownerId, ownerId));
+      if (owned!.total >= MAX_VENUES) throw new ConflictException(`Maksimal ${MAX_VENUES} tempat untuk satu akun.`);
+      const slug = slugOf(details.name);
+      const values = { ...details, ownerId };
+      const venue = (await tx.insert(venues).values({ ...values, slug }).onConflictDoNothing().returning())[0]
+        ?? (await tx.insert(venues).values({ ...values, slug: `${slug}-${randomBytes(3).toString("hex")}` }).returning())[0]!;
+      await tx.insert(openingHours).values([1, 2, 3, 4, 5, 6, 7].map(weekday => ({ venueId: venue.id, weekday, openHour, closeHour })));
+      await tx.insert(courts).values({ venueId: venue.id, name: courtName, sport, basePrice });
+      return { id: venue.id, slug: venue.slug };
+    });
+  }
+
+  async editVenue(ownerId: string, venueId: string, body: VenueBody) {
+    await this.ownVenue(ownerId, venueId);
+    await this.db.update(venues).set(body).where(eq(venues.id, venueId));
   }
 
   async addCourt(ownerId: string, body: NewCourtBody) {
@@ -92,7 +117,7 @@ export class OwnerService {
       this.db.select({
         id: reservations.id, courtId: reservations.courtId, kind: reservations.kind, status: currentStatus,
         startsAt: reservations.startsAt, endsAt: reservations.endsAt, totalPrice: reservations.totalPrice,
-        note: reservations.note, renter: users.name,
+        note: reservations.note, renter: users.name, renterEmail: users.email,
       }).from(reservations).leftJoin(users, eq(users.id, reservations.userId))
         .innerJoin(courts, eq(courts.id, reservations.courtId))
         .where(and(eq(courts.venueId, venueId), lt(reservations.startsAt, day.endsAt), gt(reservations.endsAt, day.startsAt), occupiesCourt))
@@ -148,7 +173,7 @@ export class OwnerService {
   refunds(ownerId: string) {
     return this.db.select({
       id: refunds.id, amount: refunds.amount, reason: refunds.reason, status: refunds.status, createdAt: refunds.createdAt,
-      renter: users.name, courtName: courts.name, venueName: venues.name, timezone: venues.timezone, startsAt: reservations.startsAt,
+      renter: users.name, renterEmail: users.email, courtName: courts.name, venueName: venues.name, timezone: venues.timezone, startsAt: reservations.startsAt,
     }).from(refunds)
       .innerJoin(payments, eq(payments.id, refunds.paymentId))
       .innerJoin(reservations, eq(reservations.id, payments.reservationId))

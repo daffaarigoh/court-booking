@@ -1,9 +1,9 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { CurrentUser, OwnerOnly } from "../auth/auth.guard.js";
+import { AnyUser, CurrentUser, OwnerOnly } from "../auth/auth.guard.js";
 import type { SessionUser } from "../auth/auth.service.js";
 import {
-  ClosureBody, EditCourtBody, NewCourtBody, OpeningHoursBody, PriceRulesBody, ReportQuery, ScheduleQuery,
+  ClosureBody, EditCourtBody, NewCourtBody, NewVenueBody, OpeningHoursBody, PriceRulesBody, ReportQuery, ScheduleQuery, VenueBody,
 } from "./owner.dto.js";
 import { OwnerService } from "./owner.service.js";
 
@@ -16,6 +16,17 @@ export class OwnerController {
   @Get("venues")
   venues(@CurrentUser() user: SessionUser) {
     return this.owner.venues(user.id);
+  }
+
+  /** Registering a venue is what turns a renter into an owner. */
+  @AnyUser() @Post("venues")
+  addVenue(@CurrentUser() user: SessionUser, @Body() body: NewVenueBody) {
+    return this.owner.addVenue(user.id, body);
+  }
+
+  @HttpCode(204) @Put("venues/:id")
+  editVenue(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body() body: VenueBody) {
+    return this.owner.editVenue(user.id, id, body);
   }
 
   @HttpCode(204) @Put("venues/:id/opening-hours")

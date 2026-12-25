@@ -24,6 +24,14 @@ class RegisterBody extends LoginBody {
   name: string;
 }
 
+class PasswordBody {
+  @Length(8, 100, { message: "Kata sandi minimal 8 karakter." })
+  current: string;
+
+  @Length(8, 100, { message: "Kata sandi baru minimal 8 karakter." })
+  password: string;
+}
+
 @ApiTags("Akun")
 @Controller("auth")
 export class AuthController {
@@ -52,6 +60,13 @@ export class AuthController {
   @Get("me")
   me(@CurrentUser() user: SessionUser) {
     return user;
+  }
+
+  /** Signs out every other device. */
+  @UseGuards(LoginThrottle) @HttpCode(204) @Post("password")
+  async changePassword(@CurrentUser() user: SessionUser, @Body() body: PasswordBody, @Res({ passthrough: true }) response: Response) {
+    await this.auth.changePassword(user.id, body.current, body.password);
+    await this.signIn(user, response);
   }
 
   private async signIn(user: { id: string }, response: Response) {

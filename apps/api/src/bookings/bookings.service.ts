@@ -93,6 +93,8 @@ export class BookingsService {
       id: reservations.id, status: currentStatus, startsAt: reservations.startsAt, endsAt: reservations.endsAt,
       totalPrice: reservations.totalPrice, priceLines: reservations.priceLines, holdExpiresAt: reservations.holdExpiresAt,
       refundAmount: refund.amount, refundPending: refund.pending, ...courtWithVenue,
+      transferSubmitted: sql<boolean>`exists (select 1 from ${payments} where ${payments.reservationId} = ${reservations.id}
+        and ${payments.status} = 'pending' and ${payments.submittedAt} is not null)`,
     }).from(reservations)
       .innerJoin(courts, eq(courts.id, reservations.courtId))
       .innerJoin(venues, eq(venues.id, courts.venueId))

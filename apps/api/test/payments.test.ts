@@ -6,7 +6,7 @@ import { startApp } from "./helpers.js";
 
 let t: Awaited<ReturnType<typeof startApp>>;
 beforeAll(async () => { t = await startApp(); });
-afterAll(() => t.app.close());
+afterAll(() => t.close());
 
 const refundOf = async (reservationId: string) =>
   (await t.db.select({ amount: refunds.amount, reason: refunds.reason }).from(refunds)
@@ -28,7 +28,7 @@ describe("payment webhooks", () => {
     const [court, who] = [await t.court(), await t.person()];
     const { id, reference } = await t.bookAndPay(who, court.id);
     await t.webhook({ reference }, "wrong-secret").expect(401);
-    await t.http.post("/webhooks/payments").send({ eventId: "x", reference, amount: 100_000, status: "paid" }).expect(401);
+    await t.http.post("/webhooks/midtrans").send({ order_id: reference, gross_amount: "100000.00", transaction_status: "settlement" }).expect(401);
     expect((await t.webhook({ reference, amount: 1 })).body).toEqual({ outcome: "wrong_amount" });
     expect((await t.stored(id)).status).toBe("held");
   });
@@ -37,11 +37,11 @@ describe("payment webhooks", () => {
     const [court, who] = [await t.court(), await t.person()];
     const first = await t.bookAndPay(who, court.id, 10);
     await t.webhook({ reference: first.reference });
-    expect((await t.webhook({ reference: first.reference, status: "failed" })).body).toEqual({ outcome: "already_paid" });
+    expect((await t.webhook({ reference: first.reference, state: "expire" })).body).toEqual({ outcome: "already_paid" });
     expect((await t.stored(first.id)).status).toBe("confirmed");
 
     const second = await t.bookAndPay(who, court.id, 12);
-    await t.webhook({ reference: second.reference, status: "failed" });
+    await t.webhook({ reference: second.reference, state: "expire" });
     expect((await t.stored(second.id)).status).toBe("held");
     expect((await t.webhook({ reference: second.reference })).body).toEqual({ outcome: "confirmed" });
   });
@@ -69,12 +69,25 @@ describe("payment webhooks", () => {
   it("refunds the second of two successful payments", async () => {
     const [court, who] = [await t.court(), await t.person()];
     const { id, reference } = await t.bookAndPay(who, court.id);
-    await t.webhook({ reference, status: "failed" });
+    await t.webhook({ reference, state: "expire" });
     const retry = (await who.post(`/bookings/${id}/payments`).expect(201)).body as { reference: string };
     expect(retry.reference).not.toBe(reference);
     await t.webhook({ reference: retry.reference });
     expect((await t.webhook({ reference })).body).toEqual({ outcome: "refund_duplicate" });
     expect(await refundOf(id)).toEqual([{ amount: 100_000, reason: "duplicate_payment" }]);
+  });
+
+  it("sends the order to Midtrans, and waits while the customer is still choosing", async () => {
+    const [court, who] = [await t.court(), await t.person()];
+    const { id, reference } = await t.bookAndPay(who, court.id);
+    expect(t.midtrans.orders.at(-1)).toMatchObject({
+      transaction_details: { order_id: reference, gross_amount: 100_000 }, callbacks: { finish: expect.stringContaining(`/pesanan/${id}`) as string },
+    });
+    for (const state of ["pending", "deny"]) expect((await t.webhook({ reference, state })).body).toEqual({ outcome: "ignored" });
+    expect((await t.stored(id)).status).toBe("held");
+    // Opening the payment again returns the same page instead of a second order.
+    const again = (await who.post(`/bookings/${id}/payments`).expect(201)).body as object;
+    expect(again).toEqual({ reference, url: `https://midtrans.test/${reference}` });
   });
 
   it("opens one payment for parallel requests", async () => {

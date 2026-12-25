@@ -41,6 +41,10 @@ export const venues = pgTable("venues", {
   address: text("address").notNull(),
   description: text("description").notNull(),
   timezone: text("timezone").notNull(),
+  /** Where renters send bank transfers. */
+  bankName: text("bank_name"),
+  bankAccount: text("bank_account"),
+  bankHolder: text("bank_holder"),
 });
 
 /** Whole hours, in the venue's own time. A weekday without a row is closed. 1 is Monday. */
@@ -116,6 +120,9 @@ export const payments = pgTable("payments", {
   amount: integer("amount").notNull(),
   status: paymentStatus("status").notNull().default("pending"),
   paidAt: moment("paid_at"),
+  /** When the renter said the bank transfer was sent. */
+  submittedAt: moment("submitted_at"),
+  checkoutUrl: text("checkout_url"),
   createdAt: createdAt(),
 }, table => [
   index("payments_reservation").on(table.reservationId),

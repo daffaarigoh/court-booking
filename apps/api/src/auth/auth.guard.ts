@@ -13,6 +13,8 @@ const OWNER = "owner";
 /** Every endpoint needs a signed-in user unless it is marked with this. */
 export const Public = () => SetMetadata(PUBLIC, true);
 export const OwnerOnly = () => SetMetadata(OWNER, true);
+/** Opens one endpoint of an owner controller to every signed-in user. */
+export const AnyUser = () => SetMetadata(OWNER, false);
 
 export const CurrentUser = createParamDecorator((_: unknown, context: ExecutionContext) =>
   context.switchToHttp().getRequest<SignedRequest>().user);

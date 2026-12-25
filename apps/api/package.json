@@ -11,7 +11,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "npm run build && node --env-file-if-exists=../../.env dist/db/migrate.js",
-    "db:seed": "node --env-file-if-exists=../../.env dist/db/seed.js"
+    "db:sample": "node --env-file-if-exists=../../.env dist/db/sample.js"
   },
   "dependencies": {
     "@nestjs/bullmq": "^12.1.0",

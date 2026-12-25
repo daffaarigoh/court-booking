@@ -8,7 +8,7 @@ import { day, startApp, ZONE } from "./helpers.js";
 
 let t: Awaited<ReturnType<typeof startApp>>;
 beforeAll(async () => { t = await startApp(); });
-afterAll(() => t.app.close());
+afterAll(() => t.close());
 
 describe("double booking", () => {
   it("lets exactly one of 50 simultaneous requests win", async () => {

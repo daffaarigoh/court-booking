@@ -56,7 +56,7 @@ export class VenuesController {
       this.db.select({ weekday: openingHours.weekday, openHour: openingHours.openHour, closeHour: openingHours.closeHour })
         .from(openingHours).where(eq(openingHours.venueId, venue.id)).orderBy(openingHours.weekday),
     ]);
-    const { ownerId: _, ...details } = venue;
+    const { ownerId: _, bankName: _name, bankAccount: _account, bankHolder: _holder, ...details } = venue;
     const today = todayIn(venue.timezone);
     return { ...details, courts: courtList, hours, today, lastDay: addDays(today, MAX_DAYS_AHEAD) };
   }

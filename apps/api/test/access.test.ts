@@ -4,7 +4,7 @@ import { day, startApp } from "./helpers.js";
 
 let t: Awaited<ReturnType<typeof startApp>>;
 beforeAll(async () => { t = await startApp(); });
-afterAll(() => t.app.close());
+afterAll(() => t.close());
 
 describe("access", () => {
   it("needs a signed-in user, and an owner for owner pages", async () => {
@@ -21,7 +21,7 @@ describe("access", () => {
     await other.post(`/bookings/${id}/cancel`).expect(404);
     await other.post(`/bookings/${id}/payments`).expect(404);
     await other.get(`/payments/${reference}`).expect(404);
-    await other.post(`/simulator/payments/${reference}`, { status: "paid" }).expect(404);
+    await other.post(`/payments/${reference}/submitted`).expect(404);
     expect((await other.get("/bookings")).body).toEqual([]);
   });
 
@@ -51,7 +51,7 @@ describe("access", () => {
 
 describe("accounts", () => {
   it("registers, signs in, and signs out", async () => {
-    const email = `${randomUUID()}@demo.test`;
+    const email = `${randomUUID()}@example.com`;
     const agent = (await import("supertest")).default.agent(t.app.getHttpServer());
     const user = (await agent.post("/auth/register").send({ name: "Rina", email: email.toUpperCase(), password: "rahasia123" }).expect(201)).body as object;
     expect(user).toMatchObject({ email, role: "renter" });
@@ -64,8 +64,24 @@ describe("accounts", () => {
     await agent.post("/auth/register").send({ name: "Rina", email, password: "rahasia123", role: "owner" }).expect(400);
   });
 
+  it("changes the password and signs out every other device", async () => {
+    const email = `${randomUUID()}@example.com`;
+    const device = async (path: string) => {
+      const agent = (await import("supertest")).default.agent(t.app.getHttpServer());
+      await agent.post(`/auth/${path}`).send({ email, password: "rahasia123", ...(path === "register" && { name: "Rina" }) });
+      return agent;
+    };
+    const [laptop, phone] = [await device("register"), await device("login")];
+    await laptop.post("/auth/password").send({ current: "salah-sekali", password: "sandi-baru-1" }).expect(400);
+    await laptop.post("/auth/password").send({ current: "rahasia123", password: "sandi-baru-1" }).expect(204);
+    await laptop.get("/auth/me").expect(200);
+    await phone.get("/auth/me").expect(401);
+    await t.http.post("/auth/login").send({ email, password: "rahasia123" }).expect(401);
+    await t.http.post("/auth/login").send({ email, password: "sandi-baru-1" }).expect(200);
+  });
+
   it("slows down password guessing", async () => {
-    const email = `${randomUUID()}@demo.test`;
+    const email = `${randomUUID()}@example.com`;
     const attempts = [];
     for (let i = 0; i < 12; i++) attempts.push((await t.http.post("/auth/login").send({ email, password: "tebakan-saja" })).status);
     expect(attempts.slice(0, 10)).toEqual(Array(10).fill(401));

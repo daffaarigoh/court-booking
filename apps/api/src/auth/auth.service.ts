@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { and, eq, gt } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
 import type { Db } from "../db/client.js";
@@ -36,6 +36,16 @@ export class AuthService {
     if (!found || !valid) throw new UnauthorizedException("Email atau kata sandi salah.");
     const { passwordHash: _, ...user } = found;
     return user;
+  }
+
+  async changePassword(userId: string, current: string, password: string) {
+    const [found] = await this.db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, userId));
+    if (!found || !await checkPassword(current, found.passwordHash)) throw new BadRequestException("Kata sandi lama salah.");
+    const passwordHash = await hashPassword(password);
+    await this.db.transaction(async tx => {
+      await tx.update(users).set({ passwordHash }).where(eq(users.id, userId));
+      await tx.delete(sessions).where(eq(sessions.userId, userId));
+    });
   }
 
   async startSession(userId: string) {

@@ -24,12 +24,14 @@ services:
 
   api:
     build: { context: ., target: api }
-    # Demo data is only added to an empty database.
-    command: sh -c "node dist/db/migrate.js && node dist/db/seed.js && exec node dist/main.js"
+    command: sh -c "node dist/db/migrate.js && exec node dist/main.js"
     environment:
       DATABASE_URL: postgres://court:court@db:5432/court
       REDIS_URL: redis://redis:6379
-      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-local-webhook-secret}
+      SITE_URL: ${SITE_URL:-http://localhost:3010}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      MIDTRANS_PRODUCTION: ${MIDTRANS_PRODUCTION:-false}
     ports: ["127.0.0.1:4010:4010"]
     depends_on:
       db: { condition: service_healthy }
