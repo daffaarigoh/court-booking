@@ -1,4 +1,4 @@
-/** Takes the README pictures from the running app with fresh demo data. Usage: node scripts/screenshots.mjs [folder] */
+/** Takes the README pictures from the running app with fresh sample data. Usage: SAMPLE_PASSWORD=... node scripts/screenshots.mjs [folder] */
 /* global document */
 import { chromium } from "@playwright/test";
 
@@ -15,7 +15,7 @@ async function open(viewport, email) {
   if (email) {
     await page.goto("/masuk");
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Kata sandi").fill("demo1234");
+    await page.getByLabel("Kata sandi").fill(process.env.SAMPLE_PASSWORD);
     await page.getByRole("button", { name: "Masuk" }).click();
     await page.getByRole("button", { name: "Keluar" }).waitFor();
   }
@@ -23,6 +23,8 @@ async function open(viewport, email) {
 }
 const shot = async (page, name) => {
   await page.evaluate(() => document.fonts.ready);
+  // Let the entrance animations finish.
+  await page.waitForTimeout(1800);
   await page.screenshot({ path: `${folder}/${name}.png` });
 };
 async function pick(page) {
@@ -43,7 +45,7 @@ for (const [size, viewport] of [["desktop", wide], ["phone", phone]]) {
   await visitor.locator("#jadwal").evaluate(element => element.scrollIntoView());
   await shot(visitor, `venue-${size}`);
 
-  const owner = await open(viewport, "pemilik@demo.test");
+  const owner = await open(viewport, "pemilik@example.com");
   await owner.getByRole("table").waitFor();
   await shot(owner, `schedule-${size}`);
   await owner.goto("/pemilik/laporan");
@@ -53,7 +55,7 @@ for (const [size, viewport] of [["desktop", wide], ["phone", phone]]) {
   await owner.getByRole("heading", { level: 1 }).waitFor();
   await shot(owner, `courts-${size}`);
 
-  const renter = await open(viewport, "penyewa@demo.test");
+  const renter = await open(viewport, "penyewa@example.com");
   await renter.goto("/pesanan");
   await renter.locator("main li").first().waitFor();
   await shot(renter, `bookings-${size}`);

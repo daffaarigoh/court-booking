@@ -4,7 +4,7 @@
 
 A web app for renting futsal, badminton, and padel courts. Renters see which hours are free, book, and pay. Owners manage their schedule, prices, and reports.
 
-![A venue page with free and booked hours](docs/images/venue-desktop.png)
+![Home page with a court in perspective and the list of venues](docs/images/home-desktop.png)
 
 ## The problem
 
@@ -21,7 +21,7 @@ flowchart TD
     A[Renter picks an hour] --> B{Does it overlap?}
     B -- Yes --> C[Refused: pick another hour]
     B -- No --> D[Held for 10 minutes]
-    D --> E{Signed payment webhook}
+    D --> E{Payment checked}
     E -- Paid in time --> F[Confirmed]
     E -- No payment --> G[Expired: the hour is free again]
     G -- Money arrives late --> H{Still free?}
@@ -41,13 +41,19 @@ You need [Docker](https://www.docker.com/).
 docker compose up --build
 ```
 
-Open http://localhost:3010. The database is created and filled with demo data the first time.
+Open http://localhost:3010. The app starts empty:
 
-| Role | Email | Password |
-|---|---|---|
-| Renter | `penyewa@demo.test` | `demo1234` |
-| Owner of two venues | `pemilik@demo.test` | `demo1234` |
-| Owner of one venue | `pemilik2@demo.test` | `demo1234` |
+1. Create an account, then choose **Daftarkan tempat** to register a venue with its first court, prices, and bank account.
+2. Renters create their own accounts and book.
+
+### Payments
+
+| Setting | What renters see |
+|---|---|
+| Nothing (default) | The venue's bank account. The owner confirms the transfer under **Transfer masuk**, and the hours stay held for up to 12 hours meanwhile. |
+| `MIDTRANS_SERVER_KEY` in `.env` | The Midtrans payment page: QRIS, e-wallets, cards, and virtual accounts. Set the notification URL to `<your site>/api/webhooks/midtrans`. |
+
+Behind HTTPS, also set `SECURE_COOKIES=true` and `SITE_URL`.
 
 API documentation is at http://localhost:4010/docs.
 
@@ -60,7 +66,7 @@ You also need Node.js 24.
 npm install
 npm run services                 # PostgreSQL and Redis in Docker
 npm run build -w api
-npm run db:setup                 # tables and demo data
+npm run db:setup                 # tables
 npm run dev:api                  # in one terminal
 npm run dev:web                  # in another terminal
 ```
@@ -71,9 +77,9 @@ The defaults work without a `.env` file. See [.env.example](.env.example) for th
 
 ## Screenshots
 
-| Owner's schedule | Report |
+| Pick an hour | Report |
 |---|---|
-| ![Daily schedule for every court](docs/images/schedule-desktop.png) | ![Income and occupancy](docs/images/report-desktop.png) |
+| ![Free and booked hours for every court](docs/images/venue-desktop.png) | ![Income and occupancy](docs/images/report-desktop.png) |
 
 | Home | Pick an hour | Schedule | Report |
 |---|---|---|---|
@@ -83,7 +89,7 @@ The defaults work without a `.env` file. See [.env.example](.env.example) for th
 
 | Part | Tools |
 |---|---|
-| Website | Next.js 16, React 19, Tailwind CSS 4 |
+| Website | Next.js 16, React 19, Tailwind CSS 4, Motion |
 | API | NestJS 12, Drizzle ORM, OpenAPI |
 | Data | PostgreSQL 18, Redis 8 with BullMQ |
 | Tests | Vitest, Supertest, Playwright, GitHub Actions |
@@ -104,21 +110,28 @@ npm run services && npm test     # API tests against a real PostgreSQL and Redis
 npm run test:e2e                 # browser tests, while the app is running
 ```
 
+The browser tests need sample data. It is never added on its own: load it into an empty database with a password you choose.
+
+```bash
+export SAMPLE_PASSWORD=choose-a-password
+docker compose exec -e SAMPLE_PASSWORD api node dist/db/sample.js
+```
+
 `npm run test:e2e` needs a browser: run `npx playwright install chromium` once, or set `BROWSER_CHANNEL=chrome` to use your own Chrome.
 
 They cover, among other things:
 
 - 50 people booking the same hour at the same moment: exactly one succeeds.
 - The database refusing overlaps without help from the application code.
+- Bank transfers that the owner confirms, rejects, or finds too late.
 - Webhooks that are repeated, forged, late, or out of order.
 - One owner trying to read or change another owner's data.
 - A renter who books and pays, and the owner who then sees it, on phone and desktop sizes.
 
 ## Limits
 
-- Payments are simulated. No real payment service has been connected.
+- The Midtrans connection is tested against a local stand-in that signs notifications the same way. It has not been used with a live Midtrans account.
 - Refunds are recorded, but the owner sends the money.
 - Bookings are for whole hours, at most three in a row and 30 days ahead.
-- Owner accounts come from the demo data. There is no page to register as an owner.
-- There is no email, password reset, or phone notification.
-- All venues, people, and addresses are fictional.
+- There is no email, forgotten-password link, or phone notification.
+- The venues and people in the pictures are fictional.

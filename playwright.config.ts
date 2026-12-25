@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** Expects a running app with demo data: docker compose up, or the two dev servers. */
+/** Expects a running app with the sample data, and its SAMPLE_PASSWORD. See "Tests" in the README. */
 export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,

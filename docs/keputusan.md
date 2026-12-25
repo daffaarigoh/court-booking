@@ -36,19 +36,19 @@ Catatan singkat tentang pilihan besar di proyek ini: apa yang dipilih, kenapa, d
 
 ## 5. Webhook dianggap bisa datang dua kali, terlambat, atau tidak berurutan
 
-**Pilihan:** Setiap kejadian pembayaran disimpan dengan nomor uniknya. Nomor yang sama tidak diproses lagi. Tanda tangan HMAC dan jumlah uang selalu dicek.
+**Pilihan:** Setiap kejadian pembayaran disimpan dengan nomor uniknya. Nomor yang sama tidak diproses lagi. Tanda tangan dan jumlah uang selalu dicek.
 
 **Alasan:** Layanan pembayaran sungguhan memang mengirim ulang webhook. Kalau uang datang setelah waktunya habis, pesanan dihidupkan lagi bila jamnya masih kosong. Kalau sudah diambil orang, uangnya masuk daftar pengembalian.
 
 **Kekurangan:** Ada lebih banyak keadaan yang harus dites.
 
-## 6. Pembayaran disimulasikan, tapi lewat jalur yang sama
+## 6. Dua cara bayar, satu jalur
 
-**Pilihan:** Simulator mengirim webhook bertanda tangan lewat HTTP, seperti layanan sungguhan. Kode pesanan hanya mengenal antarmuka `PaymentProvider`.
+**Pilihan:** Tanpa pengaturan apa pun, penyewa mentransfer ke rekening pemilik tempat dan pemilik mengonfirmasinya. Dengan kunci Midtrans, penyewa membayar di halaman Midtrans. Keduanya berakhir di fungsi `applyEvent` yang sama.
 
-**Alasan:** Demo bisa dicoba siapa saja tanpa uang dan tanpa akun. Midtrans Sandbox bisa ditambahkan tanpa mengubah alur pesanan.
+**Alasan:** Transfer adalah cara yang memang dipakai banyak lapangan, dan tidak butuh akun pihak ketiga. Karena jalurnya sama, aturan untuk uang yang terlambat atau dobel cukup ditulis dan dites sekali.
 
-**Kekurangan:** Belum terbukti dengan layanan sungguhan. Pengembalian uang juga hanya dicatat; pemilik yang mengirim uangnya.
+**Kekurangan:** Transfer perlu dicek manusia, jadi jam bisa tertahan sampai 12 jam. Batas tiga pesanan belum lunas per orang mengurangi penyalahgunaannya. Pengembalian uang tetap dikirim sendiri oleh pemilik.
 
 ## 7. Login memakai sesi di database, bukan JWT
 

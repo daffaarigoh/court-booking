@@ -42,6 +42,9 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: docker compose up -d --build --wait
+      - run: |
+          echo "SAMPLE_PASSWORD=$(openssl rand -hex 12)" >> "$GITHUB_ENV"
+      - run: docker compose exec -T -e SAMPLE_PASSWORD api node dist/db/sample.js
       # The runner already has Chrome, so no browser download is needed.
       - run: npm run test:e2e
         env: { BROWSER_CHANNEL: chrome }
