@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #10203d;
+  --color-muted: #50607d;
+  --color-court: #2354c7;
+  --color-court-dark: #1a409b;
+  --color-ball: #dcf24a;
+  --color-clay: #c9582d;
+  --color-clay-dark: #8d3713;
+  --color-clay-soft: #fbe6dc;
+  --color-paper: #f3f6fb;
+  --color-line: #d9e1ee;
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+}
+
+@layer base {
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, [role="button"], select, summary { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-court); outline-offset: 2px; }
+  header :focus-visible, .on-dark :focus-visible { outline-color: var(--color-ball); }
+}
+
+@utility wrap { width: min(72rem, 100% - 2rem); margin-inline: auto; }
+
+@utility button {
+  @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-court px-5 py-2 font-semibold text-white hover:bg-court-dark disabled:opacity-60;
+}
+@utility button-ball {
+  @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-ball px-5 py-2 font-semibold text-ink hover:bg-white disabled:opacity-60;
+}
+@utility button-quiet {
+  @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-muted/50 bg-white px-4 py-2 font-semibold text-ink hover:border-ink disabled:opacity-60;
+}
+@utility field {
+  @apply block min-h-11 w-full rounded-lg border border-muted/60 bg-white px-3 py-2 text-base text-ink;
+}
+@utility panel { @apply rounded-xl border border-line bg-white p-5; }
