@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Failed, Loading } from "@/components/ui";
 import { useVenue } from "@/components/venue-context";
 import { useApi } from "@/lib/api";
@@ -92,7 +92,7 @@ function IncomeChart({ days }: { days: Report["days"] }) {
               <button key={day.date} type="button" aria-label={`${dayLabel(day.date)}, ${rupiah(day.income)}`}
                 onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(null)} onClick={() => setActive(index)}
                 className="flex h-full min-w-0 flex-1 items-end justify-center px-px">
-                <span className={`block w-full max-w-6 rounded-t ${active === null || active === index ? "bg-court" : "bg-court/45"}`} style={{ height: `${Math.max(0, day.income) / top * 100}%` }} />
+                <span key={days.length} className={`grow block w-full max-w-6 rounded-t transition-colors ${active === null || active === index ? "bg-court" : "bg-court/45"}`} style={{ height: `${Math.max(0, day.income) / top * 100}%`, "--i": index } as CSSProperties} />
               </button>
             ))}
           </div>

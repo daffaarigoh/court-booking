@@ -21,11 +21,11 @@ export default async function VenuePage({ params }: PageProps<"/tempat/[slug]">)
 
   return (
     <>
-      <section className="on-dark relative isolate overflow-hidden bg-ink text-white">
-        <CourtArt sport={sport} className="absolute inset-0 -z-10 h-full w-full opacity-45" />
-        <div className="wrap grid gap-6 py-10 md:grid-cols-[1fr_auto] md:items-end">
+      <section data-sport={sport} className="on-dark relative isolate overflow-hidden bg-floor text-white">
+        <CourtArt sport={sport} className="absolute inset-0 -z-10 h-full w-full opacity-35" />
+        <div className="wrap grid gap-6 py-14 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <h1 className="font-display text-5xl font-bold">{venue.name}</h1>
+            <h1 className="font-display rise text-7xl leading-[0.9] font-extrabold sm:text-8xl">{venue.name}</h1>
             <p className="mt-1 text-lg">{venue.address}</p>
             <p className="mt-3 max-w-xl">{venue.description}</p>
           </div>

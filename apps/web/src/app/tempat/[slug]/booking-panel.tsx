@@ -1,7 +1,9 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import { CourtArt } from "@/components/court-art";
 import { Failed, Loading, Notice } from "@/components/ui";
 import { api, ApiError, messageOf, useApi } from "@/lib/api";
 import { addDays, dayLabel, hourLabel, rupiah, shortRupiah, sportNames, zoneName } from "@/lib/format";
@@ -64,7 +66,7 @@ export function BookingPanel({ venue }: { venue: Venue }) {
 
   return (
     <section className="wrap pt-8 pb-40" aria-labelledby="jadwal">
-      <h2 id="jadwal" className="font-display text-3xl font-bold">Pilih jam main</h2>
+      <h2 id="jadwal" className="font-display text-4xl font-extrabold">Pilih jam main</h2>
       <p className="text-muted">Bisa 1 sampai {MAX_HOURS} jam berurutan. Semua jam dalam {zoneName(venue.timezone)}.</p>
 
       <fieldset className="mt-5">
@@ -86,18 +88,21 @@ export function BookingPanel({ venue }: { venue: Venue }) {
       {data && venue.courts.map(item => {
         const slots = data[item.id] ?? [];
         return (
-          <div key={item.id} className="mt-8">
-            <h3 className="font-display text-2xl font-bold">{item.name} <span className="font-sans text-base font-medium text-muted">{sportNames[item.sport]}</span></h3>
+          <div key={item.id} data-sport={item.sport} className="mt-10 grid gap-x-6 gap-y-3 lg:grid-cols-[13rem_1fr]">
+            <div className="flex items-center gap-4 lg:block">
+              <CourtArt sport={item.sport} className="aspect-[400/220] w-28 shrink-0 rounded-lg lg:w-full" />
+              <h3 className="font-display text-3xl leading-tight font-bold lg:mt-3">{item.name} <span className="block font-sans text-base font-medium text-muted">{sportNames[item.sport]}</span></h3>
+            </div>
             {slots.length === 0 && <p className="mt-2 text-muted">Tempat ini tutup pada {dayLabel(date)}.</p>}
-            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
-              {slots.map(slot => {
+            <div key={date} className="grid content-start grid-cols-3 gap-2 perspective-[900px] sm:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
+              {slots.map((slot, index) => {
                 const free = slot.state === "free";
                 const status = slot.state === "free" ? rupiah(slot.price) : taken[slot.state];
                 return (
-                  <button key={slot.hour} type="button" disabled={!free} aria-pressed={inPicked(item.id, slot.hour)}
+                  <button key={slot.hour} type="button" style={{ "--i": index } as CSSProperties} disabled={!free} aria-pressed={inPicked(item.id, slot.hour)}
                     aria-label={`${item.name}, ${hourLabel(slot.hour)} sampai ${hourLabel(slot.hour + 1)}, ${status}${slot.label ? `, ${slot.label}` : ""}`}
                     onClick={() => { setPicked(choose(picked, item.id, slot.hour)); setProblem(""); }}
-                    className="min-h-16 rounded-lg border-2 border-court/40 bg-white px-2 py-2 text-left hover:border-court disabled:border-transparent disabled:bg-line/60 disabled:text-muted aria-pressed:border-court aria-pressed:bg-court aria-pressed:text-white">
+                    className="serve min-h-16 rounded-lg border-2 border-court/40 bg-white px-2 py-2 text-left transition-[background-color,border-color,scale] duration-200 hover:border-court active:scale-95 disabled:scale-100 disabled:border-transparent disabled:bg-line/60 disabled:text-muted aria-pressed:border-court aria-pressed:bg-court aria-pressed:text-white">
                     <span className="block font-display text-xl leading-tight font-bold tabular-nums">{hourLabel(slot.hour)}</span>
                     <span className="block text-sm">{free ? <>{shortRupiah(slot.price)}{slot.label && <span aria-hidden="true"> ▲</span>}</> : status}</span>
                   </button>
@@ -109,18 +114,19 @@ export function BookingPanel({ venue }: { venue: Venue }) {
       })}
       {data && <p className="mt-6 text-sm text-muted">▲ Harga jam sibuk atau akhir pekan. Batal 24 jam sebelumnya: uang kembali 100%. Batal 6–24 jam sebelumnya: 50%.</p>}
 
-      {picked && court && data && (
-        <div className="on-dark fixed inset-x-0 bottom-0 z-10 bg-ink text-white" role="region" aria-label="Ringkasan pesanan">
+      <AnimatePresence>{picked && court && data && (
+        <motion.div className="on-dark fixed inset-x-0 bottom-0 z-10 bg-ink text-white" role="region" aria-label="Ringkasan pesanan"
+          initial={{ y: "110%" }} animate={{ y: 0 }} exit={{ y: "110%" }} transition={{ type: "spring", stiffness: 320, damping: 32 }}>
           <div className="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
             <div aria-live="polite">
-              <p className="font-semibold">{court.name}, {hourLabel(picked.start)}–{hourLabel(picked.start + picked.hours)}</p>
-              <p className="text-sm">{dayLabel(date)} · <strong className="text-ball">{rupiah(total)}</strong></p>
+              <p className="font-display text-2xl font-bold">{court.name}, {hourLabel(picked.start)}–{hourLabel(picked.start + picked.hours)}</p>
+              <p className="text-sm">{dayLabel(date)} · <motion.strong key={total} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="inline-block text-ball">{rupiah(total)}</motion.strong></p>
             </div>
             <button type="button" className="button-ball" onClick={book} disabled={sending || lost}>{sending ? "Menahan jam…" : "Pesan jam ini"}</button>
             {(problem || lost) && <div className="w-full"><Notice>{problem || "Jam ini baru saja diambil orang lain. Pilih jam lain, ya."}</Notice></div>}
           </div>
-        </div>
-      )}
+        </motion.div>
+      )}</AnimatePresence>
     </section>
   );
 }

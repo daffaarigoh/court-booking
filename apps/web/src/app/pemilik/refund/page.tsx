@@ -39,6 +39,7 @@ export default function RefundsPage() {
           <li key={refund.id} className="panel flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="font-semibold">{refund.renter}, {rupiah(refund.amount)}</p>
+              <p><a className="text-court underline" href={`mailto:${refund.renterEmail}`}>{refund.renterEmail}</a></p>
               <p className="text-muted">{reasons[refund.reason]}. {refund.venueName}, {refund.courtName}</p>
             </div>
             {refund.status === "pending"

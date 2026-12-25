@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { CourtArt } from "@/components/court-art";
 import { RequireUser } from "@/components/require-user";
 import { Failed, Loading, StatusTag } from "@/components/ui";
 import { useApi } from "@/lib/api";
@@ -20,18 +22,20 @@ function List() {
   }
   return (
     <ul className="mt-6 grid gap-3">
-      {data.map(booking => {
+      {data.map((booking, index) => {
         const time = timeRange(booking.startsAt, booking.endsAt, booking.timezone);
         return (
-          <li key={booking.id} className="panel relative grid gap-3 focus-within:border-court hover:border-court sm:grid-cols-[1fr_auto] sm:items-center">
+          <li key={booking.id} data-sport={booking.sport} style={{ "--i": index } as CSSProperties}
+            className="rise group panel relative grid grid-cols-[6rem_1fr] items-center gap-4 transition-transform hover:-translate-y-1 sm:grid-cols-[8rem_1fr_auto]">
+            <CourtArt sport={booking.sport} className="aspect-[400/220] w-full rounded-lg" />
             <div>
               <h2 className="font-display text-2xl font-bold">
                 <Link href={`/pesanan/${booking.id}`} className="after:absolute after:inset-0">{booking.venueName}, {booking.courtName}</Link>
               </h2>
               <p>{time.day}, {time.hours}</p>
             </div>
-            <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-1">
-              <StatusTag status={booking.status} />
+            <div className="col-span-full flex items-center justify-between gap-4 sm:col-span-1 sm:flex-col sm:items-end sm:gap-1">
+              <StatusTag status={booking.status} submitted={booking.transferSubmitted} />
               <span className="font-semibold">{rupiah(booking.totalPrice)}</span>
             </div>
           </li>
@@ -46,7 +50,7 @@ export default function BookingsPage() {
     <RequireUser>
       <div className="wrap max-w-3xl py-10">
         <title>Pesananku — Court Booking</title>
-        <h1 className="font-display text-4xl font-bold">Pesananku</h1>
+        <h1 className="font-display text-6xl font-extrabold">Pesananku</h1>
         <List />
       </div>
     </RequireUser>

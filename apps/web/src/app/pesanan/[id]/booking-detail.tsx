@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Countdown } from "@/components/countdown";
@@ -48,14 +49,27 @@ export function BookingDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="wrap max-w-2xl py-10">
+    <div data-sport={booking.sport} className="wrap max-w-2xl py-10">
       <Link href="/pesanan" className="font-semibold text-court underline">Semua pesanan</Link>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-4xl font-bold">{booking.venueName}</h1>
-        <StatusTag status={booking.status} />
+        <h1 className="font-display text-5xl leading-none font-extrabold">{booking.venueName}</h1>
+        <StatusTag status={booking.status} submitted={booking.transferSubmitted} />
       </div>
 
-      {booking.status === "held" && booking.holdExpiresAt && (
+      {booking.status === "held" && booking.transferSubmitted && (
+        <div className="mt-5 rounded-xl bg-ball p-5">
+          <p className="font-display text-2xl font-bold">Transfermu sedang dicek.</p>
+          <p>Pemilik tempat akan mencocokkan uangnya. Jam ini tetap ditahan untukmu, dan halaman ini berubah sendiri setelah dikonfirmasi.</p>
+        </div>
+      )}
+      {booking.status === "confirmed" && upcoming && (
+        <div className="on-dark mt-5 flex items-center gap-5 overflow-hidden rounded-xl bg-court p-5 text-white">
+          <motion.span aria-hidden="true" className="size-12 shrink-0 rounded-full bg-ball shadow-[inset_-9px_-9px_0_#b9cd2c]"
+            initial={{ y: -140 }} animate={{ y: [-140, 0, -46, 0, -12, 0] }} transition={{ duration: 1.3, times: [0, 0.35, 0.55, 0.75, 0.88, 1], ease: ["easeIn", "easeOut", "easeIn", "easeOut", "easeIn"] }} />
+          <div><p className="font-display text-3xl font-extrabold">Siap main!</p><p>Tunjukkan halaman ini saat kamu datang.</p></div>
+        </div>
+      )}
+      {booking.status === "held" && !booking.transferSubmitted && booking.holdExpiresAt && (
         <div className="on-dark mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-ink p-5 text-white">
           <div><p>Jam ini ditahan untukmu selama</p><Countdown until={booking.holdExpiresAt} onEnd={reload} /></div>
           <button type="button" className="button-ball" onClick={pay} disabled={working}>Bayar {rupiah(booking.totalPrice)}</button>
@@ -96,7 +110,7 @@ export function BookingDetail({ id }: { id: string }) {
       {asking && (
         <Dialog title="Batalkan pesanan ini?" onClose={() => setAsking(false)}>
           <p>
-            {booking.status === "held" ? "Kamu belum membayar, jadi tidak ada biaya."
+            {booking.status === "held" ? "Pesanan ini belum lunas, jadi tidak ada biaya." + (booking.transferSubmitted ? " Kalau uangnya sudah terkirim, pemilik akan mengembalikannya." : "")
               : refund > 0 ? `Kamu akan menerima kembali ${rupiah(refund)} (${booking.refundPercent}%).`
               : "Main kurang dari 6 jam lagi, jadi uangmu tidak bisa kembali."}
           </p>

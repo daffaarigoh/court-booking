@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, messageOf } from "@/lib/api";
 import type { User } from "@/lib/types";
+import { Rally } from "./rally";
 import { Notice } from "./ui";
 import { useUser } from "./user";
 
@@ -36,8 +37,9 @@ export function AccountForm({ mode, next }: { mode: "login" | "register"; next?:
   }
 
   return (
-    <div className="wrap max-w-md py-12">
-      <h1 className="font-display text-4xl font-bold">{isNew ? "Buat akun" : "Masuk"}</h1>
+    <div data-sport={isNew ? "padel" : "badminton"} className="wrap grid items-center gap-16 py-12 md:grid-cols-[minmax(0,26rem)_1fr]">
+      <div>
+      <h1 className="font-display text-6xl leading-none font-extrabold">{isNew ? "Buat akun" : "Masuk"}</h1>
       <form onSubmit={submit} className="panel mt-6 grid gap-4">
         {isNew && (
           <label className="grid gap-1 font-medium">Nama
@@ -59,14 +61,8 @@ export function AccountForm({ mode, next }: { mode: "login" | "register"; next?:
         {isNew ? "Sudah punya akun? " : "Belum punya akun? "}
         <Link className="font-semibold text-court underline" href={isNew ? `/masuk${query}` : `/daftar${query}`}>{isNew ? "Masuk" : "Buat akun"}</Link>
       </p>
-      {!isNew && (
-        <div className="mt-6 border-t border-line pt-4 text-sm text-muted">
-          <p className="font-semibold text-ink">Akun demo</p>
-          <p>Penyewa: penyewa@demo.test</p>
-          <p>Pemilik: pemilik@demo.test</p>
-          <p>Kata sandi keduanya: demo1234</p>
-        </div>
-      )}
+      </div>
+      <Rally sport={isNew ? "padel" : "badminton"} className="hidden md:block" />
     </div>
   );
 }

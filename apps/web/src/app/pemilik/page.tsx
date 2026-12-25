@@ -71,7 +71,7 @@ function Schedule() {
                       return (
                         <td key={court.id} rowSpan={item.endHour - hour} className="h-px p-1 align-top">
                           <button type="button" onClick={() => setOpened({ court, item })}
-                            className={`block h-full min-h-12 w-full rounded-lg px-3 py-2 text-left ${styles[item.kind === "closure" ? "closure" : item.status === "held" ? "held" : "confirmed"]}`}>
+                            className={`rise block h-full min-h-12 w-full rounded-lg px-3 py-2 text-left transition-transform hover:scale-[1.02] ${styles[item.kind === "closure" ? "closure" : item.status === "held" ? "held" : "confirmed"]}`}>
                             <span className="block truncate font-semibold">{describe(item)}</span>
                             <span className="block text-sm">{hourLabel(item.startHour)}–{hourLabel(item.endHour)}{item.status === "held" && " belum bayar"}</span>
                           </button>
@@ -124,6 +124,7 @@ function Details({ court, item, onClose, onDone }: { court: ScheduleCourt; item:
   return (
     <Dialog title={describe(item)} onClose={onClose}>
       <p>{court.name}, {hourLabel(item.startHour)}–{hourLabel(item.endHour)}</p>
+      {item.renterEmail && <p><a className="text-court underline" href={`mailto:${item.renterEmail}`}>{item.renterEmail}</a></p>}
       {!closure && <p className="mt-2 flex items-center gap-3"><StatusTag status={item.status} /> {rupiah(item.totalPrice)}</p>}
       {sure && <p className="mt-4 font-semibold">{item.status === "held" ? "Pesanan ini belum dibayar." : `${rupiah(item.totalPrice)} harus dikembalikan penuh ke penyewa.`} Lanjut?</p>}
       <div className="mt-4"><Notice>{problem}</Notice></div>

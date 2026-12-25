@@ -1,5 +1,7 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { CourtArt } from "@/components/court-art";
+import { Rally } from "@/components/rally";
 import { rupiah, sportNames } from "@/lib/format";
 import { read } from "@/lib/server-api";
 import type { Sport, VenueSummary } from "@/lib/types";
@@ -16,18 +18,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   return (
     <>
-      <section className="on-dark relative isolate overflow-hidden bg-court text-white">
-        <CourtArt sport="futsal" className="absolute inset-0 -z-20 h-full w-full" />
-        <div className="absolute inset-0 -z-10 bg-court/85 md:bg-transparent md:bg-linear-to-r md:from-court md:from-45% md:to-transparent md:to-75%" />
-        <div className="wrap py-14 sm:py-20">
-          <h1 className="max-w-2xl font-display text-5xl leading-[0.95] font-bold sm:text-7xl">Lihat jam kosong, langsung main.</h1>
-          <p className="mt-4 max-w-md text-lg">Pilih lapangan dan jamnya. Tempatmu ditahan 10 menit selama kamu membayar.</p>
-          <form action="/" role="search" className="mt-8 flex max-w-xl flex-col gap-3 sm:flex-row">
-            {sport && <input type="hidden" name="olahraga" value={sport} />}
-            <label htmlFor="cari" className="sr-only">Cari nama tempat atau kota</label>
-            <input id="cari" name="cari" type="search" defaultValue={text} maxLength={80} placeholder="Nama tempat atau kota" className="field flex-1" />
-            <button className="button-ball">Cari tempat</button>
-          </form>
+      <section data-sport={sport ?? "futsal"} className="on-dark relative isolate overflow-hidden bg-floor text-white">
+        <div className="wrap grid items-center pt-12 pb-10 lg:min-h-[34rem] lg:grid-cols-[1.1fr_1fr] lg:pt-0 lg:pb-0">
+          <div className="relative z-10 lg:py-16">
+            <h1 className="rise max-w-2xl font-display text-6xl leading-[0.88] font-extrabold sm:text-8xl">Lihat jam kosong, langsung main.</h1>
+            <p className="rise mt-5 max-w-md text-lg" style={{ "--i": 2 } as CSSProperties}>Pilih lapangan dan jamnya. Tempatmu ditahan 10 menit selama kamu membayar.</p>
+            <form action="/" role="search" className="rise mt-8 flex max-w-xl flex-col gap-3 sm:flex-row" style={{ "--i": 4 } as CSSProperties}>
+              {sport && <input type="hidden" name="olahraga" value={sport} />}
+              <label htmlFor="cari" className="sr-only">Cari nama tempat atau kota</label>
+              <input id="cari" name="cari" type="search" defaultValue={text} maxLength={80} placeholder="Nama tempat atau kota" className="field flex-1" />
+              <button className="button-ball">Cari tempat</button>
+            </form>
+          </div>
+          <Rally sport={sport ?? "futsal"} className="-mx-4 mt-4 sm:mx-auto sm:w-3/4 lg:-mr-40 lg:mt-0 lg:-ml-10 lg:w-auto" />
         </div>
       </section>
 
@@ -44,7 +47,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </nav>
         </div>
 
-        {venues.length === 0 ? (
+        {venues.length === 0 && !sport && !text ? (
+          <div className="panel mt-6 grid gap-6 p-8 sm:grid-cols-[1fr_auto] sm:items-center">
+            <div>
+              <p className="font-display text-3xl font-bold">Belum ada lapangan yang terdaftar.</p>
+              <p className="mt-1 text-muted">Punya lapangan? Daftarkan nama, jam buka, dan harganya. Setelah itu langsung bisa dipesan.</p>
+            </div>
+            <Link href="/daftarkan-tempat" className="button">Daftarkan tempat pertama</Link>
+          </div>
+        ) : venues.length === 0 ? (
           <div className="panel mt-6">
             <p className="font-semibold">Belum ada tempat yang cocok.</p>
             <p className="mt-1 text-muted">Coba kota lain, atau hapus pilihan olahraganya.</p>
@@ -52,11 +63,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </div>
         ) : (
           <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {venues.map(venue => (
-              <li key={venue.slug} className="group relative overflow-hidden rounded-xl border border-line bg-white focus-within:border-court hover:border-court">
-                <CourtArt sport={sport ?? venue.mainSport} className="h-40 w-full" />
+            {venues.map((venue, index) => (
+              <li key={venue.slug} data-sport={sport ?? venue.mainSport} style={{ "--i": index } as CSSProperties}
+                className="rise group relative overflow-hidden rounded-xl bg-white shadow-[0_0_0_1px_var(--color-line)] transition-[box-shadow,translate] duration-300 focus-within:shadow-[0_0_0_3px_var(--color-court)] hover:-translate-y-1.5 hover:shadow-[0_0_0_3px_var(--color-court)]">
+                <CourtArt sport={sport ?? venue.mainSport} className="h-44 w-full transition-transform duration-500 group-hover:scale-105" />
                 <div className="p-5">
-                  <h3 className="font-display text-2xl font-bold">
+                  <h3 className="font-display text-3xl font-bold">
                     <Link href={`/tempat/${venue.slug}`} className="after:absolute after:inset-0">{venue.name}</Link>
                   </h3>
                   <p className="text-muted">{venue.city}</p>

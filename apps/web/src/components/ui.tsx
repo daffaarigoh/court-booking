@@ -33,8 +33,9 @@ const statuses: Record<BookingStatus, [label: string, style: string]> = {
   expired: ["Kedaluwarsa", "bg-line text-ink"],
 };
 
-export function StatusTag({ status }: { status: BookingStatus }) {
-  const [label, style] = statuses[status];
+export function StatusTag({ status, submitted }: { status: BookingStatus; submitted?: boolean }) {
+  const [name, style] = statuses[status];
+  const label = status === "held" && submitted ? "Transfer sedang dicek" : name;
   return <span className={`inline-block rounded px-2 py-1 text-sm font-semibold ${style}`}>{label}</span>;
 }
 
